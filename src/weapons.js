@@ -20,7 +20,7 @@ export const WEAPON_CONFIGS = {
     recoilKick: 0.045,
     recoilPitch: 0.055,
     hipPos: new THREE.Vector3(0.24, -0.22, -0.45),
-    adsPos: new THREE.Vector3(0, -0.115, -0.34),
+    adsPos: new THREE.Vector3(0, -0.053, -0.34),
     inspectPos: new THREE.Vector3(0, -0.02, -0.36),
     ejectionOffset: new THREE.Vector3(0.03, 0.03, -0.02),
   },
@@ -35,7 +35,7 @@ export const WEAPON_CONFIGS = {
     recoilKick: 0.035,
     recoilPitch: 0.04,
     hipPos: new THREE.Vector3(0.25, -0.24, -0.5),
-    adsPos: new THREE.Vector3(0, -0.145, -0.36),
+    adsPos: new THREE.Vector3(0, -0.105, -0.36),
     inspectPos: new THREE.Vector3(0, -0.03, -0.52),
     ejectionOffset: new THREE.Vector3(0.04, 0.02, 0.02),
   },
@@ -50,7 +50,7 @@ export const WEAPON_CONFIGS = {
     recoilKick: 0.09,
     recoilPitch: 0.11,
     hipPos: new THREE.Vector3(0.26, -0.25, -0.52),
-    adsPos: new THREE.Vector3(0, -0.125, -0.38),
+    adsPos: new THREE.Vector3(0, -0.055, -0.38),
     inspectPos: new THREE.Vector3(0, -0.03, -0.56),
     ejectionOffset: new THREE.Vector3(0.04, 0.02, 0.02),
   },
@@ -310,18 +310,20 @@ export class WeaponController {
     grip.rotation.x = 0.28;
     g.add(grip);
 
-    // Red Dot Optic
-    const opticBase = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.022, 0.065), accentMat);
-    opticBase.position.set(0, 0.068, -0.03);
+    // Red Dot Optic (raised riser for clear sight picture above barrel)
+    const opticBase = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.065), accentMat);
+    opticBase.position.set(0, 0.072, -0.03);
     g.add(opticBase);
 
-    const opticHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.065, 16, 1, true), accentMat);
+    const opticMat = accentMat.clone();
+    opticMat.side = THREE.DoubleSide;
+    const opticHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.055, 20, 1, true), opticMat);
     opticHousing.rotation.x = Math.PI / 2;
-    opticHousing.position.set(0, 0.095, -0.03);
+    opticHousing.position.set(0, 0.105, -0.03);
     g.add(opticHousing);
 
-    const redDot = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 8), redDotMat);
-    redDot.position.set(0, 0.095, -0.03);
+    const redDot = new THREE.Mesh(new THREE.SphereGeometry(0.0018, 8, 8), redDotMat);
+    redDot.position.set(0, 0.105, -0.03);
     g.add(redDot);
 
     // Moving Bolt & Charging Handle
