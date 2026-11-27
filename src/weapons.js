@@ -54,6 +54,40 @@ export const WEAPON_CONFIGS = {
     inspectPos: new THREE.Vector3(0, -0.03, -0.56),
     ejectionOffset: new THREE.Vector3(0.04, 0.02, 0.02),
   },
+  smg: {
+    id: 'smg',
+    name: 'M1928 Tommy SMG',
+    magSize: 50,
+    fireRate: 0.085,
+    auto: true,
+    pellets: 1,
+    spread: 0.006,
+    adsSpread: 0.0018,
+    recoilKick: 0.026,
+    recoilPitch: 0.028,
+    adsFov: 52,
+    hipPos: new THREE.Vector3(0.24, -0.23, -0.48),
+    adsPos: new THREE.Vector3(0, -0.068, -0.35),
+    inspectPos: new THREE.Vector3(0, -0.02, -0.54),
+    ejectionOffset: new THREE.Vector3(0.035, 0.03, -0.02),
+  },
+  sniper: {
+    id: 'sniper',
+    name: 'MSR .338 Bolt-Action',
+    magSize: 5,
+    fireRate: 1.05,
+    boltAction: true,
+    pellets: 1,
+    spread: 0.015,
+    adsSpread: 0.0001,
+    recoilKick: 0.085,
+    recoilPitch: 0.095,
+    adsFov: 28,
+    hipPos: new THREE.Vector3(0.26, -0.24, -0.52),
+    adsPos: new THREE.Vector3(0, -0.098, -0.26),
+    inspectPos: new THREE.Vector3(0, -0.02, -0.62),
+    ejectionOffset: new THREE.Vector3(0.04, 0.035, 0.0),
+  },
 };
 
 function makeMat(color, metalness = 0.6, roughness = 0.4, extra = {}) {
@@ -86,6 +120,7 @@ export class WeaponController {
     this.recoilPitch = 0;
     this.slideOffset = 0;
     this.pumpPhase = 0;
+    this.boltCyclePhase = 0;
     this.muzzleFlashTimer = 0;
     this.fireCooldown = 0;
     this.swayTime = 0;
@@ -100,6 +135,8 @@ export class WeaponController {
       pistol: { mag: 15, chambered: true, slideLocked: false },
       rifle: { mag: 30, chambered: true, slideLocked: false },
       shotgun: { mag: 6, chambered: true, slideLocked: false },
+      smg: { mag: 50, chambered: true, slideLocked: false },
+      sniper: { mag: 5, chambered: true, slideLocked: false },
     };
 
     this.models = {};
@@ -111,6 +148,8 @@ export class WeaponController {
     this.models.pistol = this._buildPistol();
     this.models.rifle = this._buildRifle();
     this.models.shotgun = this._buildShotgun();
+    this.models.smg = this._buildSMG();
+    this.models.sniper = this._buildSniper();
 
     Object.values(this.models).forEach((m) => {
       m.group.visible = false;
@@ -458,6 +497,249 @@ export class WeaponController {
     };
   }
 
+  _buildSMG() {
+    const g = new THREE.Group();
+    const skin = SKINS[this.skinIndex];
+
+    const primaryMat = makeMat(skin.primary, skin.metalness, skin.roughness);
+    const accentMat = makeMat(skin.accent, 0.3, 0.75);
+    const woodMat = makeMat(0x6b3e26, 0.15, 0.65);
+    const steelMat = makeMat(0x4b525c, 0.85, 0.25);
+    const brassMat = makeMat(0xd4a238, 0.9, 0.2);
+
+    // Classic Tommy Receiver
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.052, 0.28), primaryMat);
+    receiver.position.set(0, 0.025, -0.02);
+    g.add(receiver);
+
+    // Finned Barrel + Cutts Compensator
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.26, 12), steelMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.032, -0.29);
+    g.add(barrel);
+
+    for (let i = 0; i < 6; i++) {
+      const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.006, 12), steelMat);
+      fin.rotation.x = Math.PI / 2;
+      fin.position.set(0, 0.032, -0.18 - i * 0.016);
+      g.add(fin);
+    }
+
+    const comp = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 10), steelMat);
+    comp.rotation.x = Math.PI / 2;
+    comp.position.set(0, 0.032, -0.43);
+    g.add(comp);
+
+    // Walnut Wood Stock, Rear Pistol Grip, and Vertical Foregrip
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.088, 0.27), woodMat);
+    stock.position.set(0, -0.015, 0.24);
+    stock.rotation.x = 0.16;
+    g.add(stock);
+
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.095, 0.042), woodMat);
+    grip.position.set(0, -0.05, 0.08);
+    grip.rotation.x = 0.26;
+    g.add(grip);
+
+    const foregrip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.11, 10), woodMat);
+    foregrip.position.set(0, -0.045, -0.24);
+    foregrip.rotation.x = -0.15;
+    g.add(foregrip);
+
+    // Iron Sights (aligned at y = 0.068)
+    const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.018, 0.016), accentMat);
+    rearSight.position.set(0, 0.06, 0.09);
+    g.add(rearSight);
+    const frontBlade = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.018, 0.012), steelMat);
+    frontBlade.position.set(0, 0.06, -0.43);
+    g.add(frontBlade);
+    const frontDot = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 6, 6), brassMat);
+    frontDot.position.set(0, 0.068, -0.43);
+    g.add(frontDot);
+
+    // Reciprocating Top/Side Charging Handle
+    const boltGroup = new THREE.Group();
+    const boltKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.026, 8), steelMat);
+    boltKnob.position.set(0.018, 0.056, -0.01);
+    boltGroup.add(boltKnob);
+    const boltBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.06), steelMat);
+    boltBar.position.set(0.018, 0.032, -0.02);
+    boltGroup.add(boltBar);
+    g.add(boltGroup);
+
+    const chamberRound = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.024, 10), brassMat);
+    chamberRound.rotation.x = Math.PI / 2;
+    chamberRound.position.set(0.012, 0.032, -0.02);
+    g.add(chamberRound);
+
+    // 50-Round Drum Magazine
+    const magGroup = new THREE.Group();
+    magGroup.position.set(0, -0.068, -0.075);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.044, 24), accentMat);
+    drum.rotation.x = Math.PI / 2;
+    magGroup.add(drum);
+    const drumRim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.048, 20), steelMat);
+    drumRim.rotation.x = Math.PI / 2;
+    magGroup.add(drumRim);
+
+    const magRound = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.026, 10), brassMat);
+    magRound.rotation.x = Math.PI / 2;
+    magRound.position.set(0, 0.072, 0);
+    magGroup.add(magRound);
+    g.add(magGroup);
+
+    const muzzleFlash = this._createMuzzleFlash();
+    muzzleFlash.position.set(0, 0.032, -0.47);
+    g.add(muzzleFlash);
+
+    return {
+      group: g,
+      primaryMat,
+      accentMat,
+      slide: boltGroup,
+      slideBaseZ: 0,
+      slideTravel: 0.06,
+      mag: magGroup,
+      magBasePos: magGroup.position.clone(),
+      magDropDir: new THREE.Vector3(0, -0.22, 0),
+      chamberRound,
+      magRound,
+      muzzleFlash,
+    };
+  }
+
+  _buildSniper() {
+    const g = new THREE.Group();
+    const skin = SKINS[this.skinIndex];
+
+    const primaryMat = makeMat(skin.primary, skin.metalness, skin.roughness);
+    const accentMat = makeMat(skin.accent, 0.3, 0.75);
+    const steelMat = makeMat(0x3f4650, 0.85, 0.25);
+    const brassMat = makeMat(0xd4a238, 0.9, 0.2);
+    const reticleMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+
+    // MSR Modular Chassis Receiver
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.054, 0.32), primaryMat);
+    chassis.position.set(0, 0.015, -0.02);
+    g.add(chassis);
+
+    // Quad-Rail Handguard
+    const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.28), primaryMat);
+    handguard.position.set(0, 0.022, -0.32);
+    g.add(handguard);
+
+    // Long Fluted Barrel + 3-Chamber Muzzle Brake
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.36, 12), steelMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.028, -0.62);
+    g.add(barrel);
+
+    const brake = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.022, 0.075), accentMat);
+    brake.position.set(0, 0.028, -0.82);
+    g.add(brake);
+
+    // Skeletonized Folding Stock + Cheek Rest
+    const stockTop = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.02, 0.25), primaryMat);
+    stockTop.position.set(0, 0.025, 0.26);
+    g.add(stockTop);
+    const stockBot = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.24), accentMat);
+    stockBot.position.set(0, -0.03, 0.26);
+    stockBot.rotation.x = -0.14;
+    g.add(stockBot);
+    const buttpad = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.1, 0.03), accentMat);
+    buttpad.position.set(0, -0.005, 0.38);
+    g.add(buttpad);
+    const cheekRest = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.022, 0.12), accentMat);
+    cheekRest.position.set(0, 0.042, 0.25);
+    g.add(cheekRest);
+
+    // Pistol Grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.042), accentMat);
+    grip.position.set(0, -0.055, 0.1);
+    grip.rotation.x = 0.28;
+    g.add(grip);
+
+    // Long-Range Tactical Scope (aligned at y = 0.098)
+    const ringF = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.038, 0.022), accentMat);
+    ringF.position.set(0, 0.068, -0.11);
+    g.add(ringF);
+    const ringR = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.038, 0.022), accentMat);
+    ringR.position.set(0, 0.068, 0.03);
+    g.add(ringR);
+
+    const scopeMat = accentMat.clone();
+    scopeMat.side = THREE.DoubleSide;
+    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 20, 1, true), scopeMat);
+    scopeTube.rotation.x = Math.PI / 2;
+    scopeTube.position.set(0, 0.098, -0.04);
+    g.add(scopeTube);
+
+    const scopeBell = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.07, 20, 1, true), scopeMat);
+    scopeBell.rotation.x = Math.PI / 2;
+    scopeBell.position.set(0, 0.098, -0.19);
+    g.add(scopeBell);
+
+    // Fine Crosshair Reticle inside Scope
+    const retH = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.0007, 0.001), reticleMat);
+    retH.position.set(0, 0.098, -0.08);
+    g.add(retH);
+    const retV = new THREE.Mesh(new THREE.BoxGeometry(0.0007, 0.036, 0.001), reticleMat);
+    retV.position.set(0, 0.098, -0.08);
+    g.add(retV);
+
+    // Bolt-Action Handle
+    const boltGroup = new THREE.Group();
+    const boltBody = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 10), steelMat);
+    boltBody.rotation.x = Math.PI / 2;
+    boltBody.position.set(0.016, 0.03, -0.01);
+    boltGroup.add(boltBody);
+    const boltStem = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.008, 0.01), steelMat);
+    boltStem.position.set(0.032, 0.024, 0.03);
+    boltStem.rotation.z = -0.45;
+    boltGroup.add(boltStem);
+    const boltKnob = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 10), accentMat);
+    boltKnob.position.set(0.048, 0.016, 0.03);
+    boltGroup.add(boltKnob);
+    g.add(boltGroup);
+
+    // .338 Lapua Chambered Round
+    const chamberRound = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.045, 10), brassMat);
+    chamberRound.rotation.x = Math.PI / 2;
+    chamberRound.position.set(0.012, 0.028, -0.03);
+    g.add(chamberRound);
+
+    // Detachable Box Magazine
+    const magGroup = new THREE.Group();
+    magGroup.position.set(0, -0.055, -0.05);
+    const magBox = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.085, 0.075), accentMat);
+    magGroup.add(magBox);
+    const magRound = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 10), brassMat);
+    magRound.rotation.x = Math.PI / 2;
+    magRound.position.set(0, 0.045, 0);
+    magGroup.add(magRound);
+    g.add(magGroup);
+
+    const muzzleFlash = this._createMuzzleFlash();
+    muzzleFlash.scale.set(1.8, 1.8, 1.8);
+    muzzleFlash.position.set(0, 0.028, -0.87);
+    g.add(muzzleFlash);
+
+    return {
+      group: g,
+      primaryMat,
+      accentMat,
+      slide: boltGroup,
+      slideBaseZ: 0,
+      slideTravel: 0.08,
+      mag: magGroup,
+      magBasePos: magGroup.position.clone(),
+      magDropDir: new THREE.Vector3(0, -0.2, 0),
+      chamberRound,
+      magRound,
+      muzzleFlash,
+    };
+  }
+
   get config() {
     return WEAPON_CONFIGS[this.currentId];
   }
@@ -589,6 +871,9 @@ export class WeaponController {
     if (cfg.id === 'shotgun') {
       this.pumpPhase = 1.0;
       setTimeout(() => sound.playSlideRack(), 120);
+    } else if (cfg.boltAction) {
+      this.boltCyclePhase = 1.0;
+      setTimeout(() => sound.playSlideRack(), 220);
     } else {
       this.slideOffset = 1.0;
     }
@@ -600,7 +885,7 @@ export class WeaponController {
       st.slideLocked = false;
     } else {
       st.chambered = false;
-      if (cfg.id !== 'shotgun') {
+      if (cfg.id !== 'shotgun' && !cfg.boltAction) {
         st.slideLocked = true;
       }
     }
@@ -610,6 +895,7 @@ export class WeaponController {
       pellets: cfg.pellets,
       spread: this.isADS ? cfg.adsSpread : cfg.spread,
       ejectionOrigin: this._getEjectionWorldPos(),
+      boltDelay: cfg.boltAction ? 260 : 0,
     };
   }
 
@@ -664,6 +950,9 @@ export class WeaponController {
     if (this.pumpPhase > 0) {
       this.pumpPhase = Math.max(0, this.pumpPhase - dt * 3.0);
     }
+    if (this.boltCyclePhase > 0) {
+      this.boltCyclePhase = Math.max(0, this.boltCyclePhase - dt * 1.35);
+    }
     this.slideOffset = THREE.MathUtils.lerp(this.slideOffset, 0, Math.min(1, dt * 22));
 
     let slideFactor = st.slideLocked ? 1.0 : this.slideOffset;
@@ -672,6 +961,13 @@ export class WeaponController {
     }
     if (cfg.id === 'shotgun' && this.pumpPhase > 0) {
       slideFactor = Math.max(slideFactor, Math.sin(this.pumpPhase * Math.PI));
+    }
+    if (cfg.boltAction && this.boltCyclePhase > 0 && this.boltCyclePhase < 0.78) {
+      const bt = this.boltCyclePhase / 0.78;
+      slideFactor = Math.max(slideFactor, Math.sin(bt * Math.PI));
+      m.slide.rotation.z = Math.sin(bt * Math.PI) * 0.55;
+    } else if (cfg.boltAction) {
+      m.slide.rotation.z = 0;
     }
 
     // Reload state machine

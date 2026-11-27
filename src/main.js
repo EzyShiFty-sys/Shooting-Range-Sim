@@ -131,8 +131,12 @@ function fireWeapon() {
   const shot = weapon.tryFire();
   if (!shot) return;
 
-  // Spawn 3D ejected brass casing
-  range.spawnCasing(shot.ejectionOrigin, camera);
+  // Spawn 3D ejected brass casing (delayed on bolt-action sniper)
+  if (shot.boltDelay > 0) {
+    setTimeout(() => range.spawnCasing(weapon._getEjectionWorldPos(), camera), shot.boltDelay);
+  } else {
+    range.spawnCasing(shot.ejectionOrigin, camera);
+  }
 
   // Camera kick
   pitch = THREE.MathUtils.clamp(pitch + 0.008, -0.7, 0.7);
@@ -264,11 +268,18 @@ canvas.addEventListener('touchend', (e) => {
   }
 });
 
-document.getElementById('touch-fire')?.addEventListener('touchstart', (e) => {
+let isFiringHeld = false;
+
+const touchFireBtn = document.getElementById('touch-fire');
+touchFireBtn?.addEventListener('touchstart', (e) => {
   e.preventDefault();
   sound.init();
+  isFiringHeld = true;
   fireWeapon();
 });
+touchFireBtn?.addEventListener('touchend', () => { isFiringHeld = false; });
+touchFireBtn?.addEventListener('touchcancel', () => { isFiringHeld = false; });
+
 document.getElementById('touch-reload')?.addEventListener('click', () => {
   sound.init();
   weapon.startReload();
@@ -297,6 +308,7 @@ canvas.addEventListener('mousedown', (e) => {
   }
 
   if (e.button === 0) {
+    isFiringHeld = true;
     fireWeapon();
   } else if (e.button === 2) {
     weapon.isADS = true;
@@ -305,7 +317,10 @@ canvas.addEventListener('mousedown', (e) => {
 });
 
 window.addEventListener('mouseup', (e) => {
-  if (e.button === 0) isDraggingInspect = false;
+  if (e.button === 0) {
+    isDraggingInspect = false;
+    isFiringHeld = false;
+  }
   if (e.button === 2) {
     weapon.isADS = false;
     if (!weapon.isInspecting) crosshair.style.opacity = '1';
@@ -323,7 +338,7 @@ window.addEventListener('mousemove', (e) => {
   }
 
   if (!isPointerLocked) return;
-  const sens = weapon.isADS ? 0.0011 : 0.002;
+  const sens = weapon.isADS ? (weapon.currentId === 'sniper' ? 0.00055 : 0.0011) : 0.002;
   yaw -= e.movementX * sens;
   pitch = THREE.MathUtils.clamp(pitch - e.movementY * sens, -0.75, 0.75);
 });
@@ -336,6 +351,7 @@ window.addEventListener('wheel', (e) => {
 
 document.addEventListener('pointerlockchange', () => {
   isPointerLocked = document.pointerLockElement === canvas;
+  if (!isPointerLocked) isFiringHeld = false;
 });
 
 window.addEventListener('keydown', (e) => {
@@ -345,6 +361,8 @@ window.addEventListener('keydown', (e) => {
   if (key === '1') selectWeapon('pistol');
   if (key === '2') selectWeapon('rifle');
   if (key === '3') selectWeapon('shotgun');
+  if (key === '4') selectWeapon('smg');
+  if (key === '5') selectWeapon('sniper');
   if (key === 'c') range.resetTargets();
 
   if (weapon.isInspecting) {
@@ -388,13 +406,18 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
+  // Full-auto firing when holding trigger
+  if (isFiringHeld && weapon.config.auto) {
+    fireWeapon();
+  }
+
   // Camera orientation
   camera.rotation.order = 'YXZ';
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 
   // Smooth ADS FOV zoom
-  const targetFov = weapon.isADS && !weapon.isInspecting ? 50 : 70;
+  const targetFov = weapon.isADS && !weapon.isInspecting ? (weapon.config.adsFov || 50) : 70;
   if (Math.abs(camera.fov - targetFov) > 0.05) {
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 14));
     camera.updateProjectionMatrix();
