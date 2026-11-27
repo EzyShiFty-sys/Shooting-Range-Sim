@@ -1,0 +1,27 @@
+{
+  "name": "shooting-range-sim",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EzyShiFty-sys/Shooting-Range-Sim.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/EzyShiFty-sys/Shooting-Range-Sim/issues"
+  },
+  "homepage": "https://github.com/EzyShiFty-sys/Shooting-Range-Sim#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

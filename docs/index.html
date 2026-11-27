@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shooting Range Sim — 3D</title>
+  <script type="module" crossorigin src="./assets/index-Bi_qtUC8.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CxXvA3XH.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Crosshair (hidden in ADS & Inspect) -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <!-- Hit Marker -->
+    <div id="hit-marker" class="hidden">
+      <span class="hm-diag hm-1"></span>
+      <span class="hm-diag hm-2"></span>
+      <span class="hm-diag hm-3"></span>
+      <span class="hm-diag hm-4"></span>
+    </div>
+
+    <!-- Floating Score Feed -->
+    <div id="score-feed"></div>
+
+    <!-- Top Bar HUD -->
+    <div id="top-hud">
+      <div class="hud-card score-card">
+        <div class="hud-label">SCORE</div>
+        <div id="score-value" class="hud-value">0</div>
+        <div id="streak-badge" class="streak-badge hidden">0x STREAK</div>
+      </div>
+
+      <div class="hud-card mode-card">
+        <div class="mode-controls">
+          <button id="btn-freeplay" class="mode-btn active">FREE PLAY</button>
+          <button id="btn-timeattack" class="mode-btn">60s TIME ATTACK</button>
+          <button id="btn-reset-targets" class="mode-btn">RESET TARGETS [C]</button>
+        </div>
+        <div id="timer-display" class="timer-display hidden">60.0s</div>
+      </div>
+
+      <div class="hud-card controls-hint">
+        <div><kbd>LMB</kbd> Fire &nbsp; <kbd>RMB</kbd> Aim</div>
+        <div><kbd>R</kbd> Reload &nbsp; <kbd>F</kbd> Inspect</div>
+        <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Guns &nbsp; <kbd>ESC</kbd> Cursor</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon & Ammo HUD -->
+    <div id="ammo-hud" class="hud-card">
+      <div class="weapon-tabs">
+        <button class="weapon-tab active" data-weapon="pistol">[1] 9mm Pistol</button>
+        <button class="weapon-tab" data-weapon="rifle">[2] 5.56 Carbine</button>
+        <button class="weapon-tab" data-weapon="shotgun">[3] 12G Pump</button>
+      </div>
+      <div class="ammo-row">
+        <div class="ammo-numbers">
+          <span id="ammo-mag">15</span>
+          <span id="ammo-chamber" class="chamber-plus">+1</span>
+          <span class="ammo-sep">/</span>
+          <span id="ammo-max">15</span>
+        </div>
+        <div id="weapon-status" class="weapon-status">READY</div>
+      </div>
+      <div id="ammo-pips" class="ammo-pips"></div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls">
+      <div class="touch-col">
+        <div class="touch-row">
+          <button id="touch-ads" class="touch-btn">AIM</button>
+          <button id="touch-inspect" class="touch-btn">INSPECT</button>
+        </div>
+      </div>
+      <div class="touch-col">
+        <div class="touch-row">
+          <button id="touch-reload" class="touch-btn">RELOAD</button>
+          <button id="touch-fire" class="touch-btn touch-fire">FIRE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inspect Mode Overlay -->
+    <div id="inspect-hud" class="hidden">
+      <div class="inspect-banner">
+        <div class="inspect-title">WEAPON INSPECTION</div>
+        <div class="inspect-sub">Drag mouse to rotate 360° • Scroll to zoom</div>
+      </div>
+      <div class="inspect-actions">
+        <button id="btn-rack-slide" class="inspect-btn">Pull Slide / Bolt [T]</button>
+        <button id="btn-check-mag" class="inspect-btn">Check Magazine [M]</button>
+        <button id="btn-cycle-skin" class="inspect-btn">Finish: <span id="skin-name">Tactical Black</span> [K]</button>
+        <button id="btn-exit-inspect" class="inspect-btn primary">Exit Inspect [F]</button>
+      </div>
+    </div>
+
+    <!-- Start / Pause Overlay -->
+    <div id="start-overlay">
+      <div class="start-modal">
+        <div class="start-badge">3D TACTICAL RANGE</div>
+        <h1>SHOOTING RANGE SIM</h1>
+        <p>Test 3 articulated weapons with realistic reload mechanics, 360° weapon inspection, reactive steel plates, and scoring paper targets.</p>
+        <div class="start-grid">
+          <div class="start-item"><strong>Left Click</strong><span>Fire / Interact</span></div>
+          <div class="start-item"><strong>Right Click</strong><span>Aim Down Sights</span></div>
+          <div class="start-item"><strong>R Key</strong><span>Tactical / Empty Reload</span></div>
+          <div class="start-item"><strong>F or I Key</strong><span>360° Gun Inspection</span></div>
+          <div class="start-item"><strong>1 / 2 / 3</strong><span>Switch Weapons</span></div>
+          <div class="start-item"><strong>C Key</strong><span>Reset Range Targets</span></div>
+        </div>
+        <button id="btn-start" class="start-btn">ENTER RANGE</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
