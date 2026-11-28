@@ -849,7 +849,40 @@ export class WeaponController {
     }
 
     cylinderPivot.add(cylinderSpin);
+
+    // Ejector Rod (pushes backward into cylinder during inspect/reload)
+    const ejectorRod = new THREE.Group();
+    ejectorRod.position.set(0.024, 0.024, -0.048);
+    const rodShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.055, 8), steelMat);
+    rodShaft.rotation.x = Math.PI / 2;
+    ejectorRod.add(rodShaft);
+    const rodTip = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 10), primaryMat);
+    rodTip.rotation.x = Math.PI / 2;
+    rodTip.position.set(0, 0, -0.028);
+    ejectorRod.add(rodTip);
+    cylinderPivot.add(ejectorRod);
+
     g.add(cylinderPivot);
+
+    // 3D Stylized Hand for Ejector Push & One-by-One Loading
+    const handMat = makeMat(0xe0ac8b, 0.05, 0.75);
+    const inspectHand = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.055, 0.024), handMat);
+    inspectHand.add(palm);
+    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.036, 0.016), handMat);
+    thumb.position.set(0.024, 0.012, 0.005);
+    thumb.rotation.z = -0.35;
+    inspectHand.add(thumb);
+    const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.038, 0.018), handMat);
+    fingers.position.set(-0.004, 0.04, 0.006);
+    fingers.rotation.x = 0.25;
+    inspectHand.add(fingers);
+    const handRound = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.04, 8), brassMat);
+    handRound.rotation.x = Math.PI / 2;
+    handRound.position.set(0.018, 0.038, -0.02);
+    inspectHand.add(handRound);
+    inspectHand.visible = false;
+    g.add(inspectHand);
 
     // Speedloader (used during rev_load stage)
     const speedloader = new THREE.Group();
@@ -888,6 +921,9 @@ export class WeaponController {
       magDropDir: new THREE.Vector3(0, 0, -0.08),
       cylinderPivot,
       cylinderSpin,
+      ejectorRod,
+      inspectHand,
+      handRound,
       rounds,
       chamberRound,
       magRound: loaderKnob,
@@ -1281,34 +1317,77 @@ export class WeaponController {
         this.inspectAnimTime += dt;
         const t = this.inspectAnimTime;
         if (cfg.isRevolver && m.cylinderPivot) {
-          if (t < 0.65) {
-            // Phase 1: Finger spin (full 360° forward cowboy spin!)
-            const p = t / 0.65;
+          if (t < 0.55) {
+            // Phase 1: 360° Finger Spin around the extended index finger!
+            const p = t / 0.55;
             this.inspectRotX = 0.15 + p * Math.PI * 2;
-            this.inspectRotY = THREE.MathUtils.lerp(-0.65, -0.35, p);
-          } else if (t < 1.2) {
-            // Phase 2: Land & tilt to show frame
-            this.inspectRotX = THREE.MathUtils.lerp(this.inspectRotX, Math.PI * 2 - 0.25, Math.min(1, dt * 10));
-            this.inspectRotY = THREE.MathUtils.lerp(this.inspectRotY, -0.55, Math.min(1, dt * 10));
-          } else if (t < 1.95) {
-            // Phase 3: Swing cylinder out & spin rounds
+            this.inspectRotY = THREE.MathUtils.lerp(-0.65, -0.45, p);
+            m.inspectHand.visible = true;
+            m.handRound.visible = false;
+            m.inspectHand.position.set(0.028, -0.015, 0.004);
+            m.inspectHand.rotation.set(-(p * Math.PI * 2), 0, 0.25);
+            m.ejectorRod.position.z = -0.048;
+          } else if (t < 0.9) {
+            // Phase 2: Flick cylinder out!
             if (!this._inspectSpinSoundPlayed) {
               this._inspectSpinSoundPlayed = true;
               sound.playMagOut();
+              this._loadedCount = 0;
             }
-            m.cylinderPivot.rotation.z = THREE.MathUtils.lerp(m.cylinderPivot.rotation.z, 1.25, Math.min(1, dt * 12));
-            this.cylinderAngle += dt * 12;
-          } else if (t < 2.35) {
-            // Phase 4: Wrist-flick snap shut!
+            const p = (t - 0.55) / 0.35;
+            this.inspectRotX = THREE.MathUtils.lerp(this.inspectRotX, Math.PI * 2 - 0.25, Math.min(1, dt * 12));
+            this.inspectRotY = THREE.MathUtils.lerp(this.inspectRotY, -0.65, Math.min(1, dt * 12));
+            m.cylinderPivot.rotation.z = 1.25 * p;
+          } else if (t < 1.45) {
+            // Phase 3: Hand pushes ejector rod in & empties cylinder
+            const p = (t - 0.9) / 0.55;
+            const push = Math.sin(p * Math.PI);
+            m.cylinderPivot.rotation.z = 1.25;
+            m.ejectorRod.position.z = -0.048 + push * 0.036;
+            m.inspectHand.visible = true;
+            m.handRound.visible = false;
+            m.inspectHand.position.set(-0.068, -0.01, -0.095 + push * 0.036);
+            m.inspectHand.rotation.set(0.2, 0.3, 0.2);
+            if (p > 0.35 && st.mag > 0) {
+              st.mag = 0;
+              sound.playShellTink();
+              this._notifyAmmo();
+            }
+          } else if (t < 2.85) {
+            // Phase 4: Hand loads 6 fresh brass rounds one by one!
+            m.ejectorRod.position.z = -0.048;
+            m.cylinderPivot.rotation.z = 1.25;
+            m.inspectHand.visible = true;
+            m.handRound.visible = true;
+            const localT = t - 1.45;
+            const stepDur = 1.4 / 6;
+            const idx = Math.min(5, Math.floor(localT / stepDur));
+            const sub = (localT % stepDur) / stepDur;
+            const insertDip = Math.sin(sub * Math.PI);
+            m.inspectHand.position.set(-0.068, 0.015, 0.085 - insertDip * 0.065);
+            m.inspectHand.rotation.set(-0.15, 0.15, 0.15);
+
+            const targetRounds = idx + (sub > 0.55 ? 1 : 0);
+            if (targetRounds > st.mag) {
+              st.mag = targetRounds;
+              this.cylinderAngle += Math.PI / 3;
+              sound.playMagIn();
+              this._notifyAmmo();
+            }
+          } else if (t < 3.25) {
+            // Phase 5: Wrist-flick snaps cylinder back into revolver!
+            m.inspectHand.visible = false;
             if (!this._inspectSnapSoundPlayed) {
               this._inspectSnapSoundPlayed = true;
               sound.playSlideRack();
             }
-            const p = (t - 1.95) / 0.4;
+            const p = (t - 2.85) / 0.4;
             const snap = Math.sin(p * Math.PI);
             this.inspectRotX = Math.PI * 2 + 0.15 + snap * 0.45;
             m.cylinderPivot.rotation.z = 1.25 * Math.max(0, 1 - p * 1.5);
           } else {
+            m.inspectHand.visible = false;
+            m.ejectorRod.position.z = -0.048;
             m.cylinderPivot.rotation.z = 0;
             this.inspectRotX = 0.15;
             this.inspectRotY = -0.65;
@@ -1327,6 +1406,10 @@ export class WeaponController {
           }
         }
       } else {
+        if (cfg.isRevolver && m.inspectHand) {
+          m.inspectHand.visible = false;
+          m.ejectorRod.position.z = -0.048;
+        }
         // Manual mag check / cylinder swing-out during inspect
         const targetCheck = this.manualMagCheck ? 1 : 0;
         this.magCheckAmount = THREE.MathUtils.lerp(this.magCheckAmount, targetCheck, Math.min(1, dt * 10));
@@ -1341,6 +1424,8 @@ export class WeaponController {
         }
       }
     } else if (cfg.isRevolver && m.cylinderPivot) {
+      if (m.inspectHand) m.inspectHand.visible = false;
+      if (m.ejectorRod) m.ejectorRod.position.z = -0.048;
       m.cylinderPivot.rotation.z = THREE.MathUtils.lerp(m.cylinderPivot.rotation.z, 0, Math.min(1, dt * 12));
     }
 
