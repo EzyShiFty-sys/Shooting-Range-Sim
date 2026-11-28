@@ -369,6 +369,7 @@ window.addEventListener('keydown', (e) => {
   if (key === 'c') range.resetTargets();
 
   if (weapon.isInspecting) {
+    if (key === 'p') weapon.triggerInspectAnimation();
     if (key === 't') weapon.triggerManualSlidePull();
     if (key === 'm') weapon.triggerMagCheck();
     if (key === 'k') {
@@ -382,6 +383,7 @@ weaponTabs.forEach((tab) => {
   tab.addEventListener('click', () => selectWeapon(tab.dataset.weapon));
 });
 
+document.getElementById('btn-spin-inspect')?.addEventListener('click', () => weapon.triggerInspectAnimation());
 btnRackSlide.addEventListener('click', () => weapon.triggerManualSlidePull());
 btnCheckMag.addEventListener('click', () => weapon.triggerMagCheck());
 btnCycleSkin.addEventListener('click', () => {

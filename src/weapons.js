@@ -950,14 +950,28 @@ export class WeaponController {
       this.inspectRotX = 0.15;
       this.inspectRotY = -0.65;
       this.inspectZoom = 0;
+      if (this.config.isRevolver) {
+        this.triggerInspectAnimation();
+      }
     } else {
       this.manualMagCheck = false;
       this.manualSlidePull = 0;
+      this.inspectAnimActive = false;
+      this.inspectAnimTime = 0;
     }
+  }
+
+  triggerInspectAnimation() {
+    if (!this.isInspecting) return;
+    this.inspectAnimActive = true;
+    this.inspectAnimTime = 0;
+    this._inspectSpinSoundPlayed = false;
+    this._inspectSnapSoundPlayed = false;
   }
 
   rotateInspect(dx, dy) {
     if (!this.isInspecting) return;
+    this.inspectAnimActive = false;
     this.inspectRotY += dx * 0.007;
     this.inspectRotX = THREE.MathUtils.clamp(this.inspectRotX + dy * 0.007, -1.2, 1.2);
   }
@@ -1263,17 +1277,68 @@ export class WeaponController {
         }
       }
     } else if (this.isInspecting) {
-      // Manual mag check / cylinder swing-out during inspect
-      const targetCheck = this.manualMagCheck ? 1 : 0;
-      this.magCheckAmount = THREE.MathUtils.lerp(this.magCheckAmount, targetCheck, Math.min(1, dt * 10));
-      if (cfg.isRevolver && m.cylinderPivot) {
-        m.cylinderPivot.rotation.z = this.magCheckAmount * 1.25;
-      } else if (this.currentId !== 'shotgun') {
-        m.mag.position.lerpVectors(
-          m.magBasePos,
-          m.magBasePos.clone().addScaledVector(m.magDropDir, 0.55),
-          this.magCheckAmount
-        );
+      if (this.inspectAnimActive) {
+        this.inspectAnimTime += dt;
+        const t = this.inspectAnimTime;
+        if (cfg.isRevolver && m.cylinderPivot) {
+          if (t < 0.65) {
+            // Phase 1: Finger spin (full 360° forward cowboy spin!)
+            const p = t / 0.65;
+            this.inspectRotX = 0.15 + p * Math.PI * 2;
+            this.inspectRotY = THREE.MathUtils.lerp(-0.65, -0.35, p);
+          } else if (t < 1.2) {
+            // Phase 2: Land & tilt to show frame
+            this.inspectRotX = THREE.MathUtils.lerp(this.inspectRotX, Math.PI * 2 - 0.25, Math.min(1, dt * 10));
+            this.inspectRotY = THREE.MathUtils.lerp(this.inspectRotY, -0.55, Math.min(1, dt * 10));
+          } else if (t < 1.95) {
+            // Phase 3: Swing cylinder out & spin rounds
+            if (!this._inspectSpinSoundPlayed) {
+              this._inspectSpinSoundPlayed = true;
+              sound.playMagOut();
+            }
+            m.cylinderPivot.rotation.z = THREE.MathUtils.lerp(m.cylinderPivot.rotation.z, 1.25, Math.min(1, dt * 12));
+            this.cylinderAngle += dt * 12;
+          } else if (t < 2.35) {
+            // Phase 4: Wrist-flick snap shut!
+            if (!this._inspectSnapSoundPlayed) {
+              this._inspectSnapSoundPlayed = true;
+              sound.playSlideRack();
+            }
+            const p = (t - 1.95) / 0.4;
+            const snap = Math.sin(p * Math.PI);
+            this.inspectRotX = Math.PI * 2 + 0.15 + snap * 0.45;
+            m.cylinderPivot.rotation.z = 1.25 * Math.max(0, 1 - p * 1.5);
+          } else {
+            m.cylinderPivot.rotation.z = 0;
+            this.inspectRotX = 0.15;
+            this.inspectRotY = -0.65;
+            this.inspectAnimActive = false;
+          }
+        } else {
+          // Tactical flourish for non-revolver weapons
+          if (t < 0.9) {
+            const p = t / 0.9;
+            this.inspectRotY = -0.65 + Math.sin(p * Math.PI) * 1.1;
+            this.inspectRotX = 0.15 + Math.sin(p * Math.PI * 2) * 0.25;
+          } else {
+            this.inspectRotX = 0.15;
+            this.inspectRotY = -0.65;
+            this.inspectAnimActive = false;
+          }
+        }
+      } else {
+        // Manual mag check / cylinder swing-out during inspect
+        const targetCheck = this.manualMagCheck ? 1 : 0;
+        this.magCheckAmount = THREE.MathUtils.lerp(this.magCheckAmount, targetCheck, Math.min(1, dt * 10));
+        if (cfg.isRevolver && m.cylinderPivot) {
+          m.cylinderPivot.rotation.z = this.magCheckAmount * 1.25;
+        } else if (this.currentId !== 'shotgun') {
+          m.mag.position.lerpVectors(
+            m.magBasePos,
+            m.magBasePos.clone().addScaledVector(m.magDropDir, 0.55),
+            this.magCheckAmount
+          );
+        }
       }
     } else if (cfg.isRevolver && m.cylinderPivot) {
       m.cylinderPivot.rotation.z = THREE.MathUtils.lerp(m.cylinderPivot.rotation.z, 0, Math.min(1, dt * 12));
