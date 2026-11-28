@@ -296,6 +296,11 @@ document.getElementById('touch-inspect')?.addEventListener('click', () => {
   sound.init();
   toggleInspect(true);
 });
+document.getElementById('touch-inspect-anim')?.addEventListener('click', () => {
+  sound.init();
+  toggleInspect(true);
+  weapon.triggerInspectAnimation();
+});
 
 canvas.addEventListener('mousedown', (e) => {
   sound.init();
