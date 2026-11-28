@@ -179,10 +179,14 @@ let lastTouchY = 0;
 function toggleInspect(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !weapon.isInspecting;
   weapon.setInspecting(next);
+  const topHud = document.getElementById('top-hud');
+  const ammoHud = document.getElementById('ammo-hud');
 
   if (next) {
     inspectHud.classList.remove('hidden');
     crosshair.classList.add('hidden');
+    if (topHud) topHud.classList.add('hidden');
+    if (ammoHud) ammoHud.classList.add('hidden');
     if (touchControls) touchControls.classList.add('hidden');
     if (touchAdsBtn) touchAdsBtn.classList.remove('active');
     if (document.pointerLockElement === canvas) {
@@ -191,6 +195,8 @@ function toggleInspect(forceState) {
   } else {
     inspectHud.classList.add('hidden');
     crosshair.classList.remove('hidden');
+    if (topHud) topHud.classList.remove('hidden');
+    if (ammoHud) ammoHud.classList.remove('hidden');
     if (touchControls) touchControls.classList.remove('hidden');
   }
 }
