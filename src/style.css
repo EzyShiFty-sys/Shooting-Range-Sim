@@ -564,7 +564,11 @@ kbd {
   justify-content: center;
 }
 
-@media (max-width: 768px), (pointer: coarse) {
+.touch-col-right {
+  margin-bottom: 136px;
+}
+
+@media (max-width: 768px), (any-pointer: coarse) {
   .controls-hint {
     display: none;
   }
@@ -574,12 +578,6 @@ kbd {
     min-width: 240px;
     max-width: 360px;
     padding: 8px 10px;
-  }
-  #touch-controls {
-    bottom: 14px;
-  }
-  #touch-controls .touch-col:last-child {
-    margin-bottom: 130px;
   }
 }
 
