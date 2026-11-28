@@ -88,6 +88,23 @@ export const WEAPON_CONFIGS = {
     inspectPos: new THREE.Vector3(0, -0.02, -0.62),
     ejectionOffset: new THREE.Vector3(0.04, 0.035, 0.0),
   },
+  revolver: {
+    id: 'revolver',
+    name: '.500 Heavy Revolver',
+    magSize: 6,
+    fireRate: 0.28,
+    isRevolver: true,
+    pellets: 1,
+    spread: 0.0025,
+    adsSpread: 0.0003,
+    recoilKick: 0.065,
+    recoilPitch: 0.085,
+    adsFov: 52,
+    hipPos: new THREE.Vector3(0.24, -0.22, -0.46),
+    adsPos: new THREE.Vector3(0, -0.068, -0.34),
+    inspectPos: new THREE.Vector3(0, -0.02, -0.44),
+    ejectionOffset: new THREE.Vector3(-0.04, 0.01, -0.02),
+  },
 };
 
 function makeMat(color, metalness = 0.6, roughness = 0.4, extra = {}) {
@@ -137,8 +154,10 @@ export class WeaponController {
       shotgun: { mag: 6, chambered: true, slideLocked: false },
       smg: { mag: 50, chambered: true, slideLocked: false },
       sniper: { mag: 5, chambered: true, slideLocked: false },
+      revolver: { mag: 6, chambered: false, slideLocked: false },
     };
 
+    this.cylinderAngle = 0;
     this.models = {};
     this._buildAllWeapons();
     this.switchWeapon('pistol', true);
@@ -150,6 +169,7 @@ export class WeaponController {
     this.models.shotgun = this._buildShotgun();
     this.models.smg = this._buildSMG();
     this.models.sniper = this._buildSniper();
+    this.models.revolver = this._buildRevolver();
 
     Object.values(this.models).forEach((m) => {
       m.group.visible = false;
@@ -740,6 +760,141 @@ export class WeaponController {
     };
   }
 
+  _buildRevolver() {
+    const g = new THREE.Group();
+    // Heavy Silver & Black Long-Barrel Revolver (like the prop in the clips)
+    const primaryMat = makeMat(0xb8c0c8, 0.78, 0.25);
+    const accentMat = makeMat(0x1b1f26, 0.25, 0.75);
+    const steelMat = makeMat(0x6c757d, 0.85, 0.22);
+    const brassMat = makeMat(0xd4a238, 0.9, 0.2);
+    const orangeTipMat = makeMat(0xff5a1f, 0.1, 0.5);
+
+    // Frame & Top Strap
+    const frameBack = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.056, 0.09), primaryMat);
+    frameBack.position.set(0, 0.025, 0.045);
+    g.add(frameBack);
+
+    const topStrap = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.11), primaryMat);
+    topStrap.position.set(0, 0.056, -0.015);
+    g.add(topStrap);
+
+    const frameBot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.095), primaryMat);
+    frameBot.position.set(0, -0.002, -0.01);
+    g.add(frameBot);
+
+    // Long Heavy Barrel Shroud + Underbarrel Rail
+    const shroud = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.048, 0.21), primaryMat);
+    shroud.position.set(0, 0.038, -0.175);
+    g.add(shroud);
+
+    const barrelTip = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.016, 12), orangeTipMat);
+    barrelTip.rotation.x = Math.PI / 2;
+    barrelTip.position.set(0, 0.042, -0.285);
+    g.add(barrelTip);
+
+    // Ergonomic Black Grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.115, 0.046), accentMat);
+    grip.position.set(0, -0.048, 0.082);
+    grip.rotation.x = 0.34;
+    g.add(grip);
+
+    // Trigger Guard & Trigger
+    const guardBot = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 0.044), primaryMat);
+    guardBot.position.set(0, -0.022, 0.02);
+    g.add(guardBot);
+    const guardFront = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.022, 0.006), primaryMat);
+    guardFront.position.set(0, -0.011, 0.0);
+    g.add(guardFront);
+    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.018, 0.008), steelMat);
+    trigger.position.set(0, -0.008, 0.028);
+    trigger.rotation.x = -0.28;
+    g.add(trigger);
+
+    // Iron Sights (aligned at y = 0.068)
+    const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.01, 0.014), accentMat);
+    rearSight.position.set(0, 0.065, 0.07);
+    g.add(rearSight);
+    const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.014, 0.018), accentMat);
+    frontSight.position.set(0, 0.066, -0.265);
+    g.add(frontSight);
+
+    // Exposed Hammer (moves slightly on fire)
+    const hammerGroup = new THREE.Group();
+    const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.024, 0.016), steelMat);
+    hammer.position.set(0, 0.056, 0.088);
+    hammer.rotation.x = -0.35;
+    hammerGroup.add(hammer);
+    g.add(hammerGroup);
+
+    // Swing-Out Cylinder Crane Pivot (on left side of frame)
+    const cylinderPivot = new THREE.Group();
+    cylinderPivot.position.set(-0.024, 0.004, -0.018);
+
+    const cylinderSpin = new THREE.Group();
+    cylinderSpin.position.set(0.024, 0.024, 0);
+
+    const cylMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.072, 18), steelMat);
+    cylMesh.rotation.x = Math.PI / 2;
+    cylinderSpin.add(cylMesh);
+
+    // 6 Brass Cartridges inside Cylinder
+    const rounds = [];
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3;
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.076, 8), brassMat);
+      r.rotation.x = Math.PI / 2;
+      r.position.set(Math.sin(ang) * 0.014, Math.cos(ang) * 0.014, 0.002);
+      cylinderSpin.add(r);
+      rounds.push(r);
+    }
+
+    cylinderPivot.add(cylinderSpin);
+    g.add(cylinderPivot);
+
+    // Speedloader (used during rev_load stage)
+    const speedloader = new THREE.Group();
+    speedloader.position.set(-0.048, 0.028, 0.08);
+    const loaderKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 12), accentMat);
+    loaderKnob.rotation.x = Math.PI / 2;
+    speedloader.add(loaderKnob);
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3;
+      const lr = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.036, 8), brassMat);
+      lr.rotation.x = Math.PI / 2;
+      lr.position.set(Math.sin(ang) * 0.014, Math.cos(ang) * 0.014, -0.025);
+      speedloader.add(lr);
+    }
+    speedloader.visible = false;
+    g.add(speedloader);
+
+    const chamberRound = new THREE.Mesh(new THREE.BoxGeometry(0.001, 0.001, 0.001), brassMat);
+    chamberRound.visible = false;
+    g.add(chamberRound);
+
+    const muzzleFlash = this._createMuzzleFlash();
+    muzzleFlash.scale.set(1.35, 1.35, 1.35);
+    muzzleFlash.position.set(0, 0.042, -0.31);
+    g.add(muzzleFlash);
+
+    return {
+      group: g,
+      primaryMat,
+      accentMat,
+      slide: hammerGroup,
+      slideBaseZ: 0,
+      slideTravel: 0.012,
+      mag: speedloader,
+      magBasePos: speedloader.position.clone(),
+      magDropDir: new THREE.Vector3(0, 0, -0.08),
+      cylinderPivot,
+      cylinderSpin,
+      rounds,
+      chamberRound,
+      magRound: loaderKnob,
+      muzzleFlash,
+    };
+  }
+
   get config() {
     return WEAPON_CONFIGS[this.currentId];
   }
@@ -777,7 +932,8 @@ export class WeaponController {
     Object.entries(this.models).forEach(([key, m]) => {
       m.group.visible = key === id;
       m.mag.position.copy(m.magBasePos);
-      m.mag.visible = key !== 'shotgun';
+      m.mag.visible = key !== 'shotgun' && key !== 'revolver';
+      if (m.cylinderPivot) m.cylinderPivot.rotation.z = 0;
     });
 
     this.currentId = id;
@@ -839,6 +995,15 @@ export class WeaponController {
     const st = this.state;
     const cfg = this.config;
     if (this.reloadState) return false;
+    if (cfg.isRevolver) {
+      if (st.mag === cfg.magSize) return false;
+      this.manualMagCheck = false;
+      this.reloadState = 'rev_open';
+      this.reloadTimer = 0;
+      sound.playMagOut();
+      this._notifyAmmo();
+      return true;
+    }
     if (st.mag === cfg.magSize && st.chambered) return false;
 
     this.manualMagCheck = false;
@@ -854,6 +1019,30 @@ export class WeaponController {
     if (this.isInspecting || this.reloadState || this.fireCooldown > 0) return null;
 
     const st = this.state;
+    const cfg = this.config;
+
+    if (cfg.isRevolver) {
+      if (st.mag <= 0) {
+        sound.playDryFire();
+        this.fireCooldown = 0.2;
+        return null;
+      }
+      sound.playGunshot(cfg.id);
+      this.fireCooldown = cfg.fireRate;
+      this.recoilZ = cfg.recoilKick;
+      this.recoilPitch = cfg.recoilPitch;
+      this.muzzleFlashTimer = 0.045;
+      this.slideOffset = 1.0;
+      st.mag--;
+      this.cylinderAngle += Math.PI / 3;
+      this._notifyAmmo();
+      return {
+        pellets: cfg.pellets,
+        spread: this.isADS ? cfg.adsSpread : cfg.spread,
+        ejectionOrigin: null,
+      };
+    }
+
     if (!st.chambered) {
       sound.playDryFire();
       this.fireCooldown = 0.2;
@@ -861,7 +1050,6 @@ export class WeaponController {
     }
 
     // Fire!
-    const cfg = this.config;
     sound.playGunshot(cfg.id);
     this.fireCooldown = cfg.fireRate;
     this.recoilZ = cfg.recoilKick;
@@ -970,6 +1158,13 @@ export class WeaponController {
       m.slide.rotation.z = 0;
     }
 
+    if (cfg.isRevolver && m.cylinderSpin) {
+      m.cylinderSpin.rotation.z = THREE.MathUtils.lerp(m.cylinderSpin.rotation.z, this.cylinderAngle, Math.min(1, dt * 18));
+      m.rounds.forEach((r, idx) => {
+        r.visible = idx < st.mag;
+      });
+    }
+
     // Reload state machine
     let reloadTiltZ = 0;
     let reloadTiltX = 0;
@@ -980,7 +1175,50 @@ export class WeaponController {
         m.mag.visible = true;
       }
 
-      if (this.reloadState === 'mag_out') {
+      if (this.reloadState === 'rev_open') {
+        // Stage 1: Tilt down & left, flick cylinder out & spin it
+        const t = Math.min(1, this.reloadTimer / 0.34);
+        reloadTiltZ = 0.45 * t;
+        reloadTiltX = -0.35 * t;
+        m.cylinderPivot.rotation.z = 1.25 * t;
+        this.cylinderAngle += dt * 10;
+        if (t >= 1) {
+          this.reloadState = 'rev_load';
+          this.reloadTimer = 0;
+          m.mag.visible = true;
+        }
+      } else if (this.reloadState === 'rev_load') {
+        // Stage 2: Speedloader inserts 6 fresh brass rounds into open cylinder
+        const t = Math.min(1, this.reloadTimer / 0.44);
+        reloadTiltZ = 0.45;
+        reloadTiltX = -0.35;
+        m.cylinderPivot.rotation.z = 1.25;
+        m.mag.position.lerpVectors(m.magBasePos, m.magBasePos.clone().add(m.magDropDir), Math.sin(t * Math.PI));
+        if (t > 0.45 && st.mag < cfg.magSize) {
+          st.mag = cfg.magSize;
+          sound.playMagIn();
+          this._notifyAmmo();
+        }
+        if (t >= 1) {
+          m.mag.visible = false;
+          m.mag.position.copy(m.magBasePos);
+          this.reloadState = 'rev_snap';
+          this.reloadTimer = 0;
+          sound.playSlideRack();
+        }
+      } else if (this.reloadState === 'rev_snap') {
+        // Stage 3: Signature wrist-flick upward & inward to snap cylinder shut!
+        const t = Math.min(1, this.reloadTimer / 0.32);
+        const snap = Math.sin(t * Math.PI);
+        reloadTiltZ = 0.45 * (1 - t) - snap * 0.25;
+        reloadTiltX = -0.35 * (1 - t) + snap * 0.42;
+        m.cylinderPivot.rotation.z = 1.25 * Math.max(0, 1 - t * 1.45);
+        if (t >= 1) {
+          m.cylinderPivot.rotation.z = 0;
+          this.reloadState = null;
+          this._notifyAmmo();
+        }
+      } else if (this.reloadState === 'mag_out') {
         const t = Math.min(1, this.reloadTimer / 0.28);
         reloadTiltZ = 0.35 * t;
         reloadTiltX = 0.2 * t;
@@ -1025,16 +1263,20 @@ export class WeaponController {
         }
       }
     } else if (this.isInspecting) {
-      // Manual mag check during inspect
+      // Manual mag check / cylinder swing-out during inspect
       const targetCheck = this.manualMagCheck ? 1 : 0;
       this.magCheckAmount = THREE.MathUtils.lerp(this.magCheckAmount, targetCheck, Math.min(1, dt * 10));
-      if (this.currentId !== 'shotgun') {
+      if (cfg.isRevolver && m.cylinderPivot) {
+        m.cylinderPivot.rotation.z = this.magCheckAmount * 1.25;
+      } else if (this.currentId !== 'shotgun') {
         m.mag.position.lerpVectors(
           m.magBasePos,
           m.magBasePos.clone().addScaledVector(m.magDropDir, 0.55),
           this.magCheckAmount
         );
       }
+    } else if (cfg.isRevolver && m.cylinderPivot) {
+      m.cylinderPivot.rotation.z = THREE.MathUtils.lerp(m.cylinderPivot.rotation.z, 0, Math.min(1, dt * 12));
     }
 
     m.slide.position.z = m.slideBaseZ + slideFactor * m.slideTravel;

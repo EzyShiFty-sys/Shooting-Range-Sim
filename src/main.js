@@ -131,11 +131,13 @@ function fireWeapon() {
   const shot = weapon.tryFire();
   if (!shot) return;
 
-  // Spawn 3D ejected brass casing (delayed on bolt-action sniper)
-  if (shot.boltDelay > 0) {
-    setTimeout(() => range.spawnCasing(weapon._getEjectionWorldPos(), camera), shot.boltDelay);
-  } else {
-    range.spawnCasing(shot.ejectionOrigin, camera);
+  // Spawn 3D ejected brass casing (delayed on bolt-action sniper, none on revolver)
+  if (shot.ejectionOrigin) {
+    if (shot.boltDelay > 0) {
+      setTimeout(() => range.spawnCasing(weapon._getEjectionWorldPos(), camera), shot.boltDelay);
+    } else {
+      range.spawnCasing(shot.ejectionOrigin, camera);
+    }
   }
 
   // Camera kick
@@ -363,6 +365,7 @@ window.addEventListener('keydown', (e) => {
   if (key === '3') selectWeapon('shotgun');
   if (key === '4') selectWeapon('smg');
   if (key === '5') selectWeapon('sniper');
+  if (key === '6') selectWeapon('revolver');
   if (key === 'c') range.resetTargets();
 
   if (weapon.isInspecting) {

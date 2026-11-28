@@ -36,6 +36,7 @@ class SoundEngine {
       shotgun: { dur: 0.38, freq: 850, punchFreq: 110, gain: 0.8 },
       smg: { dur: 0.16, freq: 1350, punchFreq: 185, gain: 0.48 },
       sniper: { dur: 0.48, freq: 1900, punchFreq: 95, gain: 0.9 },
+      revolver: { dur: 0.34, freq: 1250, punchFreq: 130, gain: 0.78 },
     }[weaponId] || { dur: 0.22, freq: 1100, punchFreq: 160, gain: 0.55 };
 
     // Noise burst (crack + tail)
