@@ -569,10 +569,17 @@ kbd {
     display: none;
   }
   #ammo-hud {
-    bottom: 118px;
+    bottom: 12px;
     right: 12px;
-    min-width: 220px;
+    min-width: 240px;
+    max-width: 360px;
     padding: 8px 10px;
+  }
+  #touch-controls {
+    bottom: 14px;
+  }
+  #touch-controls .touch-col:last-child {
+    margin-bottom: 130px;
   }
 }
 
